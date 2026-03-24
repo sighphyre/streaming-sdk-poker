@@ -1,0 +1,24 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.5.2.0
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "dotnet-scaffold", "dotnet-scaffold.csproj", "{2E9F8072-BF08-8D9F-E2E2-1192F2B3EBEA}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{2E9F8072-BF08-8D9F-E2E2-1192F2B3EBEA}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2E9F8072-BF08-8D9F-E2E2-1192F2B3EBEA}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2E9F8072-BF08-8D9F-E2E2-1192F2B3EBEA}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2E9F8072-BF08-8D9F-E2E2-1192F2B3EBEA}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {3B6B4D37-1421-46AE-9BA7-11B774D8AB24}
+	EndGlobalSection
+EndGlobal
