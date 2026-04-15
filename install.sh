@@ -41,7 +41,8 @@ Install complete.
 Set required environment variables before running:
   UNLEASH_URL
   UNLEASH_API_KEY
-  TARGET_BACKUP_FILE
+  DOTNET_TARGET_BACKUP_FILE
+  JAVA_TARGET_BACKUP_FILE
 
 Run services in background:
   nohup dotnet run --project dotnet-scaffold/dotnet-scaffold.csproj > dotnet.log 2>&1 &

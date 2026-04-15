@@ -9,7 +9,7 @@ set -euo pipefail
 # - Starts dotnet + python with nohup and PID files
 #
 # Usage:
-#   UNLEASH_URL=... UNLEASH_API_KEY=... TARGET_BACKUP_FILE=... \
+#   UNLEASH_URL=... UNLEASH_API_KEY=... DOTNET_TARGET_BACKUP_FILE=... JAVA_TARGET_BACKUP_FILE=... \
 #   ./deploy_remote.sh ec2-user@16.170.201.167 [remote_root] [remote_app_dir]
 #
 # Defaults:
@@ -22,13 +22,14 @@ REMOTE_APP_DIR="${3:-app}"
 ARCHIVE_NAME="streaming-test.tar.gz"
 
 if [[ -z "$TARGET_HOST" ]]; then
-  echo "Usage: UNLEASH_URL=... UNLEASH_API_KEY=... TARGET_BACKUP_FILE=... ./deploy_remote.sh <user@host> [remote_root] [remote_app_dir]" >&2
+  echo "Usage: UNLEASH_URL=... UNLEASH_API_KEY=... DOTNET_TARGET_BACKUP_FILE=... JAVA_TARGET_BACKUP_FILE=... ./deploy_remote.sh <user@host> [remote_root] [remote_app_dir]" >&2
   exit 1
 fi
 
 : "${UNLEASH_URL:?UNLEASH_URL is required}"
 : "${UNLEASH_API_KEY:?UNLEASH_API_KEY is required}"
-: "${TARGET_BACKUP_FILE:?TARGET_BACKUP_FILE is required}"
+: "${DOTNET_TARGET_BACKUP_FILE:?DOTNET_TARGET_BACKUP_FILE is required}"
+: "${JAVA_TARGET_BACKUP_FILE:?JAVA_TARGET_BACKUP_FILE is required}"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ARCHIVE_PATH="$SCRIPT_DIR/$ARCHIVE_NAME"
@@ -53,7 +54,8 @@ ssh "$TARGET_HOST" bash -s -- \
   "$REMOTE_APP_DIR" \
   "$UNLEASH_URL" \
   "$UNLEASH_API_KEY" \
-  "$TARGET_BACKUP_FILE" <<'REMOTE_SCRIPT'
+  "$DOTNET_TARGET_BACKUP_FILE" \
+  "$JAVA_TARGET_BACKUP_FILE" <<'REMOTE_SCRIPT'
 set -euo pipefail
 
 REMOTE_ROOT_INPUT="$1"
@@ -61,7 +63,8 @@ ARCHIVE_NAME="$2"
 REMOTE_APP_DIR="$3"
 UNLEASH_URL="$4"
 UNLEASH_API_KEY="$5"
-TARGET_BACKUP_FILE="$6"
+DOTNET_TARGET_BACKUP_FILE="$6"
+JAVA_TARGET_BACKUP_FILE="$7"
 
 if [[ "$REMOTE_ROOT_INPUT" = /* ]]; then
   REMOTE_ROOT="$REMOTE_ROOT_INPUT"
@@ -82,7 +85,8 @@ cd "$REMOTE_APP_DIR"
 cat > runtime.env <<EOF
 UNLEASH_URL='$(quote_for_env "$UNLEASH_URL")'
 UNLEASH_API_KEY='$(quote_for_env "$UNLEASH_API_KEY")'
-TARGET_BACKUP_FILE='$(quote_for_env "$TARGET_BACKUP_FILE")'
+DOTNET_TARGET_BACKUP_FILE='$(quote_for_env "$DOTNET_TARGET_BACKUP_FILE")'
+JAVA_TARGET_BACKUP_FILE='$(quote_for_env "$JAVA_TARGET_BACKUP_FILE")'
 EOF
 
 # Stop previous runs if pid files exist and processes are alive.

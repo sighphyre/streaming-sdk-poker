@@ -13,18 +13,24 @@ FORCED_CHECK_INTERVAL = 2
 
 UNLEASH_API_KEY = os.getenv("UNLEASH_API_KEY")
 UNLEASH_URL = os.getenv("UNLEASH_URL")
-TARGET_BACKUP_FILE = os.getenv("TARGET_BACKUP_FILE")
+DOTNET_TARGET_BACKUP_FILE = os.getenv("DOTNET_TARGET_BACKUP_FILE")
+JAVA_TARGET_BACKUP_FILE = os.getenv("JAVA_TARGET_BACKUP_FILE")
 
-if not UNLEASH_API_KEY or not UNLEASH_URL or not TARGET_BACKUP_FILE:
+if (
+    not UNLEASH_API_KEY
+    or not UNLEASH_URL
+    or not DOTNET_TARGET_BACKUP_FILE
+    or not JAVA_TARGET_BACKUP_FILE
+):
     raise ValueError(
-        "UNLEASH_API_KEY, UNLEASH_URL, and TARGET_BACKUP_FILE must be set in environment variables"
+        "UNLEASH_API_KEY, UNLEASH_URL, DOTNET_TARGET_BACKUP_FILE, and JAVA_TARGET_BACKUP_FILE must be set in environment variables"
     )
 
 
-def load_backup_with_retries(retries=3, delay=0.1):
+def load_backup_with_retries(path, retries=3, delay=0.1):
     for attempt in range(retries):
         try:
-            return load_backup()
+            return load_backup(path)
         except Exception as e:
             print(f"Attempt {attempt + 1} failed: {e}")
             if attempt < retries - 1:
@@ -32,18 +38,20 @@ def load_backup_with_retries(retries=3, delay=0.1):
     raise Exception("Failed to load backup after multiple attempts")
 
 
-def load_backup():
-    with open(TARGET_BACKUP_FILE, "r", encoding="utf-8-sig") as f:
+def load_backup(path):
+    with open(path, "r", encoding="utf-8-sig") as f:
         data = f.read()
         return json.loads(data)
 
 
 def sanity_check_current_state(origin_trigger):
-    file_backup_data = load_backup_with_retries()
+    dotnet_backup_data = load_backup_with_retries(DOTNET_TARGET_BACKUP_FILE)
+    java_backup_data = load_backup_with_retries(JAVA_TARGET_BACKUP_FILE)
     poll_response = fetch_features(UNLEASH_URL, UNLEASH_API_KEY)
     streaming_response = fetch_hydration_event(UNLEASH_URL, UNLEASH_API_KEY)
     check_for_sanity(
-        file_backup_data,
+        dotnet_backup_data,
+        java_backup_data,
         poll_response,
         streaming_response,
         origin_trigger=origin_trigger,
@@ -51,12 +59,22 @@ def sanity_check_current_state(origin_trigger):
 
 
 if __name__ == "__main__":
-    target = Path(TARGET_BACKUP_FILE)
+    dotnet_target = Path(DOTNET_TARGET_BACKUP_FILE)
+    java_target = Path(JAVA_TARGET_BACKUP_FILE)
 
-    debouncer = Debouncer(DEBOUNCE_TIME, lambda: sanity_check_current_state("file_change"))
-    backup_watcher = BackupFileWatcher(target, debouncer.notify)
+    dotnet_debouncer = Debouncer(
+        DEBOUNCE_TIME, lambda: sanity_check_current_state("dotnet_file_change")
+    )
+    java_debouncer = Debouncer(
+        DEBOUNCE_TIME, lambda: sanity_check_current_state("java_file_change")
+    )
+    backup_watchers = [
+        BackupFileWatcher(dotnet_target, dotnet_debouncer.notify),
+        BackupFileWatcher(java_target, java_debouncer.notify),
+    ]
 
-    backup_watcher.start()
+    for backup_watcher in backup_watchers:
+        backup_watcher.start()
 
     ## Now loop forever, on each loop we'll run the sanity check
     ## This should help catch cases where a change should have occurred but the SDK missed it
@@ -68,4 +86,5 @@ if __name__ == "__main__":
             sleep(FORCED_CHECK_INTERVAL)
             sanity_check_current_state("forced_check")
     finally:
-        backup_watcher.stop()
+        for backup_watcher in backup_watchers:
+            backup_watcher.stop()

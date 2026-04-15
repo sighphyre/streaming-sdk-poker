@@ -1,21 +1,10 @@
-import os
 from pathlib import Path
 import threading
 from watchdog.observers import Observer
 from watchdog.events import FileSystemEventHandler
-from pathlib import Path
 
 
 DEBOUNCE_TIME = 0.5
-
-UNLEASH_API_KEY = os.getenv("UNLEASH_API_KEY")
-UNLEASH_URL = os.getenv("UNLEASH_URL")
-TARGET_BACKUP_FILE = os.getenv("TARGET_BACKUP_FILE")
-
-if not UNLEASH_API_KEY or not UNLEASH_URL or not TARGET_BACKUP_FILE:
-    raise ValueError(
-        "UNLEASH_API_KEY, UNLEASH_URL, and TARGET_BACKUP_FILE must be set in environment variables"
-    )
 
 
 class BackupFileEventHandler(FileSystemEventHandler):

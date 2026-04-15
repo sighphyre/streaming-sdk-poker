@@ -42,22 +42,30 @@ def normalize_features_response(client_api_response):
     }
 
 
-## We take in 3 json objects, representing the SDK's backup state, a query on poll and a query on streaming hydration
-## We expect all 3 to be identical, and if not we print out the differences
-def check_for_sanity(file_backup, poll_response, streaming_response, origin_trigger):
+## We take in 4 json objects, representing the .NET SDK backup state, the Java SDK
+## backup state, a query on poll and a query on streaming hydration.
+## We expect all 4 to be identical, and if not we print out the differences.
+def check_for_sanity(
+    dotnet_backup, java_backup, poll_response, streaming_response, origin_trigger
+):
 
-    normalized_backup = normalize_features_response(file_backup)
+    normalized_dotnet_backup = normalize_features_response(dotnet_backup)
+    normalized_java_backup = normalize_features_response(java_backup)
     normalized_poll = normalize_features_response(poll_response)
     normalized_streaming = normalize_features_response(streaming_response)
 
-    file_hash = json_hash(normalized_backup)
+    dotnet_hash = json_hash(normalized_dotnet_backup)
+    java_hash = json_hash(normalized_java_backup)
     poll_hash = json_hash(normalized_poll)
     streaming_hash = json_hash(normalized_streaming)
 
-    if file_hash == poll_hash == streaming_hash:
+    if dotnet_hash == java_hash == poll_hash == streaming_hash:
         print("All data sources match! Sanity check passed.")
-        (LATEST_DIR / "backup.json").write_text(
-            canonical_json(normalized_backup), encoding="utf-8"
+        (LATEST_DIR / "dotnet_backup.json").write_text(
+            canonical_json(normalized_dotnet_backup), encoding="utf-8"
+        )
+        (LATEST_DIR / "java_backup.json").write_text(
+            canonical_json(normalized_java_backup), encoding="utf-8"
         )
         (LATEST_DIR / "poll.json").write_text(
             canonical_json(normalized_poll), encoding="utf-8"
@@ -70,9 +78,12 @@ def check_for_sanity(file_backup, poll_response, streaming_response, origin_trig
 
         print("Data sources differ! Sanity check failed.")
 
-        ## Write all three raw states to diffs
-        (DIFFS_DIR / f"{time_stamp}_backup.json").write_text(
-            canonical_json(normalized_backup), encoding="utf-8"
+        ## Write all four raw states to diffs
+        (DIFFS_DIR / f"{time_stamp}_dotnet_backup.json").write_text(
+            canonical_json(normalized_dotnet_backup), encoding="utf-8"
+        )
+        (DIFFS_DIR / f"{time_stamp}_java_backup.json").write_text(
+            canonical_json(normalized_java_backup), encoding="utf-8"
         )
         (DIFFS_DIR / f"{time_stamp}_poll.json").write_text(
             canonical_json(normalized_poll), encoding="utf-8"
@@ -83,7 +94,12 @@ def check_for_sanity(file_backup, poll_response, streaming_response, origin_trig
 
         ## Also copy the previous versions from latest to diffs and tack on the time stamp
         ## We don't actually want to read the file, just a file copy + rename
-        for file_name in ["backup.json", "poll.json", "streaming.json"]:
+        for file_name in [
+            "dotnet_backup.json",
+            "java_backup.json",
+            "poll.json",
+            "streaming.json",
+        ]:
             src = LATEST_DIR / file_name
             dst = DIFFS_DIR / f"{time_stamp}_prev_{file_name}"
             if src.exists():
@@ -91,13 +107,25 @@ def check_for_sanity(file_backup, poll_response, streaming_response, origin_trig
 
         with open(DIFFS_DIR / f"{time_stamp}_reason.txt", "w", encoding="utf-8") as f:
             f.write(f"Sanity check failed on trigger: {origin_trigger}\n")
-            if file_hash != poll_hash:
+            if dotnet_hash != java_hash:
                 f.write(
-                    f"File backup and poll response differ: {file_hash} != {poll_hash}.\n"
+                    f"Dotnet backup and Java backup differ: {dotnet_hash} != {java_hash}.\n"
                 )
-            if file_hash != streaming_hash:
+            if dotnet_hash != poll_hash:
                 f.write(
-                    f"File backup and streaming response differ: {file_hash} != {streaming_hash}.\n"
+                    f"Dotnet backup and poll response differ: {dotnet_hash} != {poll_hash}.\n"
+                )
+            if dotnet_hash != streaming_hash:
+                f.write(
+                    f"Dotnet backup and streaming response differ: {dotnet_hash} != {streaming_hash}.\n"
+                )
+            if java_hash != poll_hash:
+                f.write(
+                    f"Java backup and poll response differ: {java_hash} != {poll_hash}.\n"
+                )
+            if java_hash != streaming_hash:
+                f.write(
+                    f"Java backup and streaming response differ: {java_hash} != {streaming_hash}.\n"
                 )
             if poll_hash != streaming_hash:
                 f.write(
