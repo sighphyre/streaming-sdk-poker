@@ -3,3 +3,7 @@ bin/
 obj/
 __pycache__/
 out/
+target/
+.classpath
+.project
+.settings/

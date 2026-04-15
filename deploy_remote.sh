@@ -100,16 +100,28 @@ if [[ -f python.pid ]]; then
   fi
 fi
 
+if [[ -f java.pid ]]; then
+  old_pid="$(cat java.pid || true)"
+  if [[ -n "$old_pid" ]] && kill -0 "$old_pid" 2>/dev/null; then
+    kill "$old_pid" || true
+  fi
+fi
+
 nohup bash -lc "set -a; source runtime.env; set +a; dotnet run --project dotnet-scaffold/dotnet-scaffold.csproj" > dotnet.log 2>&1 &
 echo "$!" > dotnet.pid
 
 nohup bash -lc "set -a; source runtime.env; set +a; source venv/bin/activate; python3 main.py" > python.log 2>&1 &
 echo "$!" > python.pid
 
+nohup bash -lc "set -a; source runtime.env; set +a; mvn -q -f java-scaffold/pom.xml exec:java" > java.log 2>&1 &
+echo "$!" > java.pid
+
 echo "Remote deploy complete."
 echo "dotnet pid: $(cat dotnet.pid)"
 echo "python pid: $(cat python.pid)"
+echo "java pid: $(cat java.pid)"
 echo "Check logs with: tail -f $REMOTE_ROOT/$REMOTE_APP_DIR/dotnet.log"
+echo "Check logs with: tail -f $REMOTE_ROOT/$REMOTE_APP_DIR/java.log"
 echo "Check logs with: tail -f $REMOTE_ROOT/$REMOTE_APP_DIR/python.log"
 REMOTE_SCRIPT
 
