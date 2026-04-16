@@ -70,5 +70,17 @@ ssh ec2-user@16.170.201.167 'cd ~/workspace/app && tail -n 100 java.log'
 ssh ec2-user@16.170.201.167 'cd ~/workspace/app && tail -n 100 python.log'
 ```
 
+Harvest results locally (copy remote out directory to this machine):
+
+``` sh
+./harvest_out.sh ec2-user@16.170.201.167
+```
+
+Optional: custom remote root/app dir and local destination root:
+
+``` sh
+./harvest_out.sh ec2-user@16.170.201.167 workspace app ./harvest
+```
+
 
 
