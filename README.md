@@ -57,7 +57,7 @@ Then run the streaming tester plus scaffolds:
 
 ``` sh
 nohup dotnet run --project dotnet-scaffold/dotnet-scaffold.csproj > dotnet.log 2>&1 &
-nohup mvn -q -f java-scaffold/pom.xml exec:java > java.log 2>&1 &
+nohup mvn -q -f java-scaffold/pom.xml compile exec:java > java.log 2>&1 &
 nohup python3 main.py > python.log 2>&1 &
 ```
 

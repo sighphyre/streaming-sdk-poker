@@ -38,10 +38,25 @@ def load_backup_with_retries(path, retries=3, delay=0.1):
     raise Exception("Failed to load backup after multiple attempts")
 
 
+def extract_feature_data(backup_data):
+    """
+    Extract feature data from backup, handling both Java-wrapped and .NET formats.
+    Java format: {"status_code":"Ok","value":{"version":2,"features":[...],"segments":[...]}}
+    .NET format: {"version":2,"features":[...],"segments":[...]}
+    """
+    if isinstance(backup_data, dict) and "value" in backup_data and "status_code" in backup_data:
+        # Java-wrapped format, extract the value
+        return backup_data["value"]
+    else:
+        # Already in the right format (e.g., .NET)
+        return backup_data
+
+
 def load_backup(path):
     with open(path, "r", encoding="utf-8-sig") as f:
         data = f.read()
-        return json.loads(data)
+        raw_data = json.loads(data)
+        return extract_feature_data(raw_data)
 
 
 def sanity_check_current_state(origin_trigger):

@@ -117,7 +117,7 @@ echo "$!" > dotnet.pid
 nohup bash -lc "set -a; source runtime.env; set +a; source venv/bin/activate; python3 main.py" > python.log 2>&1 &
 echo "$!" > python.pid
 
-nohup bash -lc "set -a; source runtime.env; set +a; mvn -q -f java-scaffold/pom.xml exec:java" > java.log 2>&1 &
+nohup bash -lc "set -a; source runtime.env; set +a; mvn -q -f java-scaffold/pom.xml compile exec:java" > java.log 2>&1 &
 echo "$!" > java.pid
 
 echo "Remote deploy complete."
