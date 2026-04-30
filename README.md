@@ -20,6 +20,7 @@ export UNLEASH_URL="http://localhost:4242/api"
 export UNLEASH_API_KEY="<client-token>"
 export DOTNET_TARGET_BACKUP_FILE="/full/path/to/dotnet-backup-file"
 export JAVA_TARGET_BACKUP_FILE="/full/path/to/java-backup-file"
+export NODE_TARGET_BACKUP_FILE="/full/path/to/node-backup-file"
 
 ./deploy_remote.sh ec2-user@16.170.201.167
 ```
@@ -30,7 +31,7 @@ This script does all of the following over SSH/SCP:
 - copies archive and installer to the remote machine
 - installs dependencies into a venv
 - writes runtime env vars on the remote machine
-- starts both processes using nohup and PID files
+- starts all processes using nohup and PID files
 
 Manual flow (if needed):
 
@@ -52,21 +53,24 @@ UNLEASH_URL (standard Unleash/Edge url as required by SDKs, typically of the for
 UNLEASH_API_KEY (client token)
 DOTNET_TARGET_BACKUP_FILE (the full path to the .NET SDK backup file, only used by the watcher code)
 JAVA_TARGET_BACKUP_FILE (the full path to the Java SDK backup file, only used by the watcher code)
+NODE_TARGET_BACKUP_FILE (the full path to the Node SDK backup file, only used by the watcher code)
 
 Then run the streaming tester plus scaffolds:
 
 ``` sh
 nohup dotnet run --project dotnet-scaffold/dotnet-scaffold.csproj > dotnet.log 2>&1 &
 nohup mvn -q -f java-scaffold/pom.xml compile exec:java > java.log 2>&1 &
+nohup node node-scaffold/index.js > node.log 2>&1 &
 nohup python3 main.py > python.log 2>&1 &
 ```
 
 Check status later (for example, 3 days later):
 
 ``` sh
-ssh ec2-user@16.170.201.167 'cd ~/workspace/app && ps -fp "$(cat dotnet.pid)" && ps -fp "$(cat java.pid)" && ps -fp "$(cat python.pid)"'
+ssh ec2-user@16.170.201.167 'cd ~/workspace/app && ps -fp "$(cat dotnet.pid)" && ps -fp "$(cat java.pid)" && ps -fp "$(cat node.pid)" && ps -fp "$(cat python.pid)"'
 ssh ec2-user@16.170.201.167 'cd ~/workspace/app && tail -n 100 dotnet.log'
 ssh ec2-user@16.170.201.167 'cd ~/workspace/app && tail -n 100 java.log'
+ssh ec2-user@16.170.201.167 'cd ~/workspace/app && tail -n 100 node.log'
 ssh ec2-user@16.170.201.167 'cd ~/workspace/app && tail -n 100 python.log'
 ```
 

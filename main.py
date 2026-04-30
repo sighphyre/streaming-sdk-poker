@@ -15,15 +15,17 @@ UNLEASH_API_KEY = os.getenv("UNLEASH_API_KEY")
 UNLEASH_URL = os.getenv("UNLEASH_URL")
 DOTNET_TARGET_BACKUP_FILE = os.getenv("DOTNET_TARGET_BACKUP_FILE")
 JAVA_TARGET_BACKUP_FILE = os.getenv("JAVA_TARGET_BACKUP_FILE")
+NODE_TARGET_BACKUP_FILE = os.getenv("NODE_TARGET_BACKUP_FILE")
 
 if (
     not UNLEASH_API_KEY
     or not UNLEASH_URL
     or not DOTNET_TARGET_BACKUP_FILE
     or not JAVA_TARGET_BACKUP_FILE
+    or not NODE_TARGET_BACKUP_FILE
 ):
     raise ValueError(
-        "UNLEASH_API_KEY, UNLEASH_URL, DOTNET_TARGET_BACKUP_FILE, and JAVA_TARGET_BACKUP_FILE must be set in environment variables"
+        "UNLEASH_API_KEY, UNLEASH_URL, DOTNET_TARGET_BACKUP_FILE, JAVA_TARGET_BACKUP_FILE, and NODE_TARGET_BACKUP_FILE must be set in environment variables"
     )
 
 
@@ -62,11 +64,13 @@ def load_backup(path):
 def sanity_check_current_state(origin_trigger):
     dotnet_backup_data = load_backup_with_retries(DOTNET_TARGET_BACKUP_FILE)
     java_backup_data = load_backup_with_retries(JAVA_TARGET_BACKUP_FILE)
+    node_backup_data = load_backup_with_retries(NODE_TARGET_BACKUP_FILE)
     poll_response = fetch_features(UNLEASH_URL, UNLEASH_API_KEY)
     streaming_response = fetch_hydration_event(UNLEASH_URL, UNLEASH_API_KEY)
     check_for_sanity(
         dotnet_backup_data,
         java_backup_data,
+        node_backup_data,
         poll_response,
         streaming_response,
         origin_trigger=origin_trigger,
@@ -76,6 +80,7 @@ def sanity_check_current_state(origin_trigger):
 if __name__ == "__main__":
     dotnet_target = Path(DOTNET_TARGET_BACKUP_FILE)
     java_target = Path(JAVA_TARGET_BACKUP_FILE)
+    node_target = Path(NODE_TARGET_BACKUP_FILE)
 
     dotnet_debouncer = Debouncer(
         DEBOUNCE_TIME, lambda: sanity_check_current_state("dotnet_file_change")
@@ -83,9 +88,13 @@ if __name__ == "__main__":
     java_debouncer = Debouncer(
         DEBOUNCE_TIME, lambda: sanity_check_current_state("java_file_change")
     )
+    node_debouncer = Debouncer(
+        DEBOUNCE_TIME, lambda: sanity_check_current_state("node_file_change")
+    )
     backup_watchers = [
         BackupFileWatcher(dotnet_target, dotnet_debouncer.notify),
         BackupFileWatcher(java_target, java_debouncer.notify),
+        BackupFileWatcher(node_target, node_debouncer.notify),
     ]
 
     for backup_watcher in backup_watchers:
