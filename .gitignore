@@ -1,5 +1,6 @@
 venv/
 bin/
+node_modules/
 obj/
 __pycache__/
 out/

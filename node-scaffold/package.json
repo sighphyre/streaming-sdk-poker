@@ -1,0 +1,9 @@
+{
+  "name": "node-scaffold",
+  "version": "1.0.0",
+  "main": "index.js",
+  "license": "MIT",
+  "dependencies": {
+    "unleash-client": "^6.10.1"
+  }
+}
