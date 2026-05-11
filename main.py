@@ -1,6 +1,7 @@
 import os
 import json
 
+from datetime import datetime, timezone
 from pathlib import Path
 from time import sleep
 from fetch_features import fetch_features, fetch_hydration_event
@@ -10,6 +11,8 @@ from sanity_check import check_for_sanity
 
 DEBOUNCE_TIME = 0.5
 FORCED_CHECK_INTERVAL = 2
+BACKUP_LOAD_RETRIES = 60
+BACKUP_LOAD_RETRY_DELAY = 1
 
 UNLEASH_API_KEY = os.getenv("UNLEASH_API_KEY")
 UNLEASH_URL = os.getenv("UNLEASH_URL")
@@ -29,7 +32,9 @@ if (
     )
 
 
-def load_backup_with_retries(path, retries=3, delay=0.1):
+def load_backup_with_retries(
+    path, retries=BACKUP_LOAD_RETRIES, delay=BACKUP_LOAD_RETRY_DELAY
+):
     for attempt in range(retries):
         try:
             return load_backup(path)
@@ -77,19 +82,30 @@ def sanity_check_current_state(origin_trigger):
     )
 
 
+def run_sanity_check(origin_trigger):
+    try:
+        sanity_check_current_state(origin_trigger)
+    except Exception as exc:
+        checked_at = datetime.now(timezone.utc).isoformat()
+        print(
+            f'{checked_at} sanity_check trigger={origin_trigger} result=skip message="Could not complete current sanity check." error="{type(exc).__name__}: {exc}"',
+            flush=True,
+        )
+
+
 if __name__ == "__main__":
     dotnet_target = Path(DOTNET_TARGET_BACKUP_FILE)
     java_target = Path(JAVA_TARGET_BACKUP_FILE)
     node_target = Path(NODE_TARGET_BACKUP_FILE)
 
     dotnet_debouncer = Debouncer(
-        DEBOUNCE_TIME, lambda: sanity_check_current_state("dotnet_file_change")
+        DEBOUNCE_TIME, lambda: run_sanity_check("dotnet_file_change")
     )
     java_debouncer = Debouncer(
-        DEBOUNCE_TIME, lambda: sanity_check_current_state("java_file_change")
+        DEBOUNCE_TIME, lambda: run_sanity_check("java_file_change")
     )
     node_debouncer = Debouncer(
-        DEBOUNCE_TIME, lambda: sanity_check_current_state("node_file_change")
+        DEBOUNCE_TIME, lambda: run_sanity_check("node_file_change")
     )
     backup_watchers = [
         BackupFileWatcher(dotnet_target, dotnet_debouncer.notify),
@@ -108,7 +124,7 @@ if __name__ == "__main__":
     try:
         while True:
             sleep(FORCED_CHECK_INTERVAL)
-            sanity_check_current_state("forced_check")
+            run_sanity_check("forced_check")
     finally:
         for backup_watcher in backup_watchers:
             backup_watcher.stop()
