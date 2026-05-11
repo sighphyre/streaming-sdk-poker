@@ -1,0 +1,32 @@
+FROM mcr.microsoft.com/dotnet/sdk:8.0
+
+WORKDIR /work
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        ca-certificates \
+        maven \
+        nodejs \
+        npm \
+        python3 \
+        python3-pip \
+        python3-venv \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY requirements.txt ./
+RUN python3 -m venv /opt/streaming-venv \
+    && /opt/streaming-venv/bin/pip install --upgrade pip \
+    && /opt/streaming-venv/bin/pip install -r requirements.txt
+
+COPY node-scaffold/package*.json node-scaffold/
+RUN npm ci --prefix node-scaffold
+
+COPY dotnet-scaffold/*.csproj dotnet-scaffold/
+RUN dotnet restore dotnet-scaffold/dotnet-scaffold.csproj
+
+COPY java-scaffold/pom.xml java-scaffold/
+RUN mvn -q -f java-scaffold/pom.xml dependency:go-offline
+
+COPY . .
+
+ENTRYPOINT ["./docker-entrypoint.sh"]

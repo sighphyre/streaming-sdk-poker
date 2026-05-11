@@ -1,0 +1,11 @@
+.git
+docker-out
+harvest
+out
+venv
+node-scaffold/node_modules
+dotnet-scaffold/bin
+dotnet-scaffold/obj
+java-scaffold/target
+*.log
+*.pid

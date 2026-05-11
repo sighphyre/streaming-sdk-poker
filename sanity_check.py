@@ -1,6 +1,7 @@
-from time import time
 import json
 import hashlib
+from datetime import datetime, timezone
+from time import time
 from pathlib import Path
 
 ## We'll write to two directories for our results
@@ -26,13 +27,13 @@ def json_hash(obj) -> str:
 
 def normalize_features_response(client_api_response):
     features = client_api_response["features"]
-    segments = client_api_response["segments"]
+    segments = client_api_response.get("segments") or []
 
     mapped_segments = set()
     for feature in features:
         for strategy in feature.get("strategies", []):
-            for segment_ids in strategy.get("segments", []):
-                mapped_segments.add(segment_ids)
+            for segment_id in strategy.get("segments") or []:
+                mapped_segments.add(segment_id)
 
     only_mapped_segments = [s for s in segments if s["id"] in mapped_segments]
 
@@ -75,7 +76,10 @@ def check_for_sanity(
     }
 
     if len(set(hashes.values())) == 1:
-        print("All data sources match! Sanity check passed.")
+        checked_at = datetime.now(timezone.utc).isoformat()
+        print(
+            f"{checked_at} sanity_check trigger={origin_trigger} result=pass message=\"All data sources match.\""
+        )
         (LATEST_DIR / "dotnet_backup.json").write_text(
             canonical_json(normalized_dotnet_backup), encoding="utf-8"
         )
@@ -93,8 +97,13 @@ def check_for_sanity(
         )
     else:
         time_stamp = int(time())
+        checked_at = datetime.now(timezone.utc).isoformat()
+        diff_prefix = DIFFS_DIR / str(time_stamp)
+        reason_file = DIFFS_DIR / f"{time_stamp}_reason.txt"
 
-        print("Data sources differ! Sanity check failed.")
+        print(
+            f"{checked_at} sanity_check trigger={origin_trigger} result=fail message=\"Insanity checked: streaming reality forked.\" diff_artifacts={diff_prefix}_*.json failure_summary={reason_file}"
+        )
 
         ## Write all five raw states to diffs
         (DIFFS_DIR / f"{time_stamp}_dotnet_backup.json").write_text(
@@ -127,8 +136,11 @@ def check_for_sanity(
             if src.exists():
                 dst.write_text(src.read_text(encoding="utf-8"), encoding="utf-8")
 
-        with open(DIFFS_DIR / f"{time_stamp}_reason.txt", "w", encoding="utf-8") as f:
-            f.write(f"Sanity check failed on trigger: {origin_trigger}\n")
+        with open(reason_file, "w", encoding="utf-8") as f:
+            f.write("Insanity checked: data sources differ.\n")
+            f.write(f"Checked at: {checked_at}\n")
+            f.write(f"Trigger: {origin_trigger}\n")
+            f.write(f"Diff artifacts: {diff_prefix}_*.json\n")
             source_names = list(hashes.keys())
             for i, left_name in enumerate(source_names):
                 for right_name in source_names[i + 1 :]:

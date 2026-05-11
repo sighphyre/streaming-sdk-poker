@@ -1,5 +1,31 @@
-import requests
 import json
+from time import sleep
+
+import requests
+
+
+REQUEST_TIMEOUT = 30
+REQUEST_RETRIES = 5
+REQUEST_RETRY_DELAY = 1
+
+
+def request_with_retries(method, url, headers, **kwargs):
+    last_error = None
+    for attempt in range(1, REQUEST_RETRIES + 1):
+        try:
+            response = requests.request(method, url, headers=headers, **kwargs)
+            response.raise_for_status()
+            return response
+        except requests.RequestException as exc:
+            last_error = exc
+            print(
+                f"Attempt {attempt}/{REQUEST_RETRIES} failed for {url}: {exc}",
+                flush=True,
+            )
+            if attempt < REQUEST_RETRIES:
+                sleep(REQUEST_RETRY_DELAY)
+
+    raise last_error
 
 
 def fetch_features(base_url, api_key):
@@ -9,8 +35,12 @@ def fetch_features(base_url, api_key):
         "Cache-Control": "no-cache",
     }
     url = f"{base_url}/client/features"
-    response = requests.get(url, headers=headers)
-    response.raise_for_status()
+    response = request_with_retries(
+        "GET",
+        url,
+        headers=headers,
+        timeout=REQUEST_TIMEOUT,
+    )
     return response.json()
 
 
@@ -31,9 +61,13 @@ def get_hydration_event(base_url: str, api_key: str) -> dict:
 
     url = f"{base_url}/client/streaming"
 
-    with requests.get(url, headers=headers, stream=True, timeout=30) as response:
-        response.raise_for_status()
-
+    with request_with_retries(
+        "GET",
+        url,
+        headers=headers,
+        stream=True,
+        timeout=REQUEST_TIMEOUT,
+    ) as response:
         event_type = None
         data_lines: list[str] = []
 
